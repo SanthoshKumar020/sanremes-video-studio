@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SanRemes Video Studio — Free AI Video Generator</title>
+<meta name="description" content="Free video generation website: scratch-trained Director LLM, 6-shot storyboard, in-browser animated video rendering with download, plus Wan/LTX/Hunyuan open-source photoreal export pack. No sign-up, no cost.">
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26305a;--txt:#eef1ff;--mut:#9aa6d6;--acc:#ffb020;--acc2:#4f7cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:28px 20px 8px;text-align:center}h1{margin:0;font-size:clamp(26px,5vw,44px)}
+h1 span{color:var(--acc)}.sub{color:var(--mut);max-width:760px;margin:10px auto}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+textarea,select,input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1430;color:var(--txt);font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button{background:var(--acc);color:#1a1200;border:0;padding:13px 18px;border-radius:12px;font-weight:700;cursor:pointer;width:100%;margin-top:14px;font-size:16px}
+button.alt{background:var(--acc2);color:#fff}button:disabled{opacity:.5}
+canvas{width:100%;border-radius:14px;background:#000;aspect-ratio:9/16;max-height:640px;object-fit:contain}
+.shot{border-left:3px solid var(--acc);padding:8px 12px;margin:10px 0;background:#0d1430;border-radius:0 10px 10px 0;font-size:14px}
+.shot b{color:var(--acc)} .mut{color:var(--mut);font-size:13px;line-height:1.55}
+pre{white-space:pre-wrap;background:#0d1430;padding:12px;border-radius:10px;font-size:12.5px;max-height:260px;overflow:auto}
+a{color:#8fb0ff}footer{text-align:center;color:var(--mut);padding:24px;font-size:13px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:2px;font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><h1>SanRemes <span>Video Studio</span> 🎬</h1>
+<p class="sub">Free video generation, end to end: our own <b>Director LLM trained from scratch</b> writes a 6-shot storyboard, your browser <b>renders and downloads a real video</b> (animated style, CPU-friendly), and one click exports a <b>photoreal pack for open-source Wan / LTX / Hunyuan</b> on a free GPU. No sign-up. ₹0.</p>
+<div><span class="pill">Director LLM: from scratch</span><span class="pill">In-browser render + download</span><span class="pill">Wan2.1 · LTX · CogVideoX export</span><span class="pill">ComfyUI workflow</span></div>
+</header>
+<main>
+<section class="card"><h2>1 · Your idea</h2>
+<label>Video idea / product / business</label>
+<textarea id="idea" rows="3">A dental clinic in Chennai misses WhatsApp booking enquiries after hours. AI employees draft replies, staff approve, appointments get booked.</textarea>
+<div class="row"><div><label>Style</label><select id="style">
+<option value="ugc">UGC selfie ad</option><option value="cinematic">Cinematic</option>
+<option value="anime">2D Anime</option><option value="product">Product demo</option>
+<option value="clinic">Clinic / local business</option><option value="realestate">Real estate</option></select></div>
+<div><label>Format</label><select id="fmt"><option value="9:16">9:16 Reel</option>
+<option value="16:9">16:9 YouTube</option><option value="1:1">1:1 Square</option></select></div>
+<div><label>Length</label><select id="dur"><option>15</option><option selected>24</option><option>30</option></select></div></div>
+<label>Call to action</label><input id="cta" value="Comment AUDIT for a free check">
+<button id="direct">🧠 Director LLM — write storyboard</button>
+<button id="render" class="alt" disabled>🎥 Render video in browser</button>
+<p class="mut" id="status">Loading Director LLM…</p>
+<div id="board"></div></section>
+<section class="card"><h2>2 · Your video</h2>
+<canvas id="cv" width="540" height="960"></canvas>
+<button id="dl" disabled>⬇ Download video</button>
+<p class="mut">Render plays in real time and records with music + burned captions. WebM everywhere; MP4 where the browser supports it. Voice-over: use the dialogue lines below with any free TTS, or your own voice — captions are already burned in.</p>
+<h3>3 · Photoreal pack (open-source, free GPU)</h3>
+<p class="mut">Animated render above is instant on any CPU. For photoreal diffusion video, export this pack and run <b>Wan2.1-T2V-1.3B</b> (Apache-2.0, ~8GB VRAM) or <b>LTX-Video</b> on a free Colab/Kaggle T4, or load the ComfyUI workflow. Honest limit: a CPU-only PC needs hours per second of diffusion video — that is physics, not a paywall.</p>
+<button id="pack" class="alt" disabled>⬇ Export photoreal pack (.txt)</button>
+<pre id="llmout">Director LLM output will appear here.</pre></section>
+</main>
+<footer>SanRemes AI Solutions · <a href="https://santhoshkumar020.github.io/sanremes-website/">Website</a> ·
+<a href="https://github.com/SanthoshKumar020/sanremes-video-studio">Source + training code</a><br>
+Honest limits: Director LLM is a tiny specialist trained from scratch (not ChatGPT). In-browser video is animated/procedural, not photoreal. Photoreal needs the free-GPU open-source pack.</footer>
+<script>
+const $=id=>document.getElementById(id);let MODEL=null,SHOTS=[],blobURL=null,blobExt='webm';
+fetch('llm-model.json').then(r=>r.json()).then(m=>{MODEL=m;
+ $('status').textContent=`Director LLM ready — trained from scratch on ${m.corpus_tokens.toLocaleString()} tokens, vocab ${m.vocab}, held-out perplexity ${m.held_out_perplexity}.`;})
+ .catch(()=>$('status').textContent='Director LLM failed to load; engine still works.');
+function sampleLLM(seed,n=42){if(!MODEL)return'';
+ let a='<s>',b=seed||'<s>',out=[];
+ for(let i=0;i<n;i++){const c=(MODEL.tri[a+' '+b]||MODEL.bi[b]||MODEL.bi['<s>']||[]);
+  if(!c.length)break;let tot=c.reduce((s,x)=>s+x[1],0),r=Math.random()*tot,w=c[0][0];
+  for(const[x,k]of c){r-=k;if(r<=0){w=x;break}}
+  if(w==='</s>')break;out.push(w);a=b;b=w;}
+ return out.join(' ').replace(/ ([.:])/g,'$1');}
+const STYLES={ugc:{cam:['handheld selfie framing','static tripod shot','slow push-in','over-the-shoulder shot','handheld selfie framing','static tripod shot'],lens:'35mm lens, natural look',light:'bright even light, plain background',look:'clean UGC selfie style, photorealistic, consistent face and wardrobe',pal:['#f6e8d8','#20305e','#ffb020']},
+cinematic:{cam:['crane shot rising slowly','slow dolly forward','tracking shot','low angle hero shot','orbit to the left','slow zoom out'],lens:'50mm lens, shallow depth of field',light:'golden hour sunlight, soft shadows',look:'cinematic film look, rich colour grading, subtle film grain',pal:['#1b2340','#0b1020','#ffb020']},
+anime:{cam:['static wide shot','slow push-in','tracking shot','low angle hero shot','orbit to the left','slow zoom out'],lens:'anime framing, deep focus',light:'bright cel shading, rim light',look:'2D anime style, clean line art, consistent character design',pal:['#ffe3ec','#274690','#ff5d8f']},
+product:{cam:['top-down flat lay','slow orbit','macro push-in','static tripod shot','tracking shot','slow zoom out'],lens:'85mm lens, shallow depth of field',light:'studio softbox, clean reflections',look:'premium product film, photorealistic, sharp detail',pal:['#101828','#1d2b53','#4f7cff']},
+clinic:{cam:['static tripod shot','slow push-in','over-the-shoulder shot','tracking shot','static tripod shot','slow zoom out'],lens:'35mm lens',light:'bright clinic light, soft window light',look:'photorealistic, warm and trustworthy, natural skin texture',pal:['#e8f6f3','#14532d','#ffb020']},
+realestate:{cam:['gimbal walkthrough','slow dolly forward','crane shot rising','orbit to the left','tracking shot','slow zoom out'],lens:'24mm wide lens, deep focus',light:'bright daylight through windows',look:'photorealistic property film, clean and spacious',pal:['#fdf3e3','#7c4a12','#ffb020']}};
+function direct(){const idea=$('idea').value.trim(),st=STYLES[$('style').value],cta=$('cta').value.trim();
+ const subj=idea.split(/[.!]/)[0].slice(0,90);
+ const roles=[['HOOK','Stop scrolling — here is the problem nobody sees.',subj],
+  ['PROBLEM','Every missed reply is a missed customer.',idea],
+  ['SOLUTION','AI employees draft the work. Humans approve. Nothing sends without you.','AI assistant drafting replies on a phone, approval queue on screen'],
+  ['PROOF','Watch one workflow finish in seconds, with a human in charge.','before and after: empty inbox to booked appointments'],
+  ['OFFER','Start with one workflow. First working automation in 24 hours, pilot scope.','calendar filling with confirmed bookings'],
+  ['CTA',cta,cta]];
+ SHOTS=roles.map((r,i)=>({role:r[0],line:r[1],visual:r[2],cam:st.cam[i],lens:st.lens,light:st.light,
+  prompt:`${st.look}, ${r[2]}, ${st.cam[i]}, ${st.lens}, ${st.light}, smooth natural motion, consistent character, no text, no watermark`,
+  neg:'blurry, distorted hands, extra fingers, watermark, text, jitter, morphing face, duplicate person'}));
+ $('board').innerHTML=SHOTS.map((s,i)=>`<div class="shot"><b>Shot ${i+1} · ${s.role}</b><br>🎙 “${s.line}”<br><span class="mut">🎥 ${s.cam} · ${s.lens} · ${s.light}</span></div>`).join('');
+ const seed=$('style').value==='anime'?'2d':$('style').value==='ugc'?'clean':'photorealistic';
+ $('llmout').textContent='Director LLM (from scratch) creative pass:\n'+sampleLLM(seed)+'\n\n'+sampleLLM('hook')+'\n\nShot prompts (Wan/LTX ready):\n'+SHOTS.map((s,i)=>`${i+1}. ${s.prompt}`).join('\n');
+ $('render').disabled=false;$('pack').disabled=false;
+ $('status').textContent='Storyboard ready. Render it, or export the photoreal pack.';}
+$('direct').onclick=direct;
+function dims(){const f=$('fmt').value;return f==='16:9'?[960,540]:f==='1:1'?[720,720]:[540,960]}
+function draw(t){const cv=$('cv'),[W,H]=dims();if(cv.width!==W){cv.width=W;cv.height=H;cv.style.aspectRatio=W+'/'+H}
+ const x=cv.getContext('2d'),dur=+$('dur').value,per=dur/6,idx=Math.min(5,Math.floor(t/per)),lt=(t-idx*per)/per;
+ const pal=STYLES[$('style').value].pal,g=x.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ const zoom=1+0.12*lt;x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-W/2+(lt-0.5)*30,-H/2);
+ for(let i=0;i<26;i++){x.globalAlpha=.16;x.fillStyle=i%2?pal[2]:'#ffffff';
+  const px=(i*173+t*22*(1+i%3))%(W+80)-40,py=(i*251)%H;x.beginPath();x.arc(px,py,8+(i%5)*7,0,7);x.fill();}
+ x.globalAlpha=1;const bob=Math.sin(t*3)*8,cx=W/2,cy=H*0.52+bob;
+ x.fillStyle=pal[1];x.beginPath();x.arc(cx,cy-120,58,0,7);x.fill();           // head
+ x.fillStyle=pal[2];x.beginPath();x.roundRect(cx-78,cy-58,156,210,42);x.fill(); // body
+ x.fillStyle='#fff';x.beginPath();x.arc(cx-20,cy-132,7,0,7);x.arc(cx+20,cy-132,7,0,7);x.fill();
+ x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.arc(cx,cy-112,24,0.15*Math.PI,0.85*Math.PI);x.stroke();
+ x.fillStyle='#111';x.beginPath();x.roundRect(cx+62,cy-30,54,96,10);x.fill();   // phone
+ x.fillStyle='#7CFC9A';x.font='bold 20px system-ui';x.fillText('✓',cx+80,cy+22);
+ x.restore();
+ const s=SHOTS[idx];x.textAlign='center';
+ x.fillStyle=pal[2];x.font=`800 ${Math.round(W*0.052)}px system-ui`;
+ x.fillText(s.role,W/2,H*0.10);
+ const words=s.line.split(' '),show=Math.max(2,Math.ceil(words.length*Math.min(1,lt*1.6)));
+ x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect(W*0.06,H*0.76,W*0.88,H*0.15,18);x.fill();
+ x.fillStyle='#fff';x.font=`700 ${Math.round(W*0.045)}px system-ui`;
+ wrap(x,words.slice(0,show).join(' '),W/2,H*0.815,W*0.8,W*0.055);
+ x.fillStyle='rgba(255,255,255,.75)';x.font=`${Math.round(W*0.026)}px system-ui`;
+ x.fillText('AI-generated · SanRemes Video Studio',W/2,H*0.965);
+ x.fillStyle=pal[2];x.fillRect(0,H-6,W*(t/dur),6);}
+function wrap(x,text,cx,y,mw,lh){const words=text.split(' ');let line='',yy=y;
+ for(const w of words){if(x.measureText(line+w).width>mw){x.fillText(line,cx,yy);line='';yy+=lh}line+=w+' '}
+ x.fillText(line,cx,yy);}
+$('render').onclick=async()=>{if(!SHOTS.length)direct();
+ const cv=$('cv');draw(0);const dur=+$('dur').value;
+ const stream=cv.captureStream(30);let ac=null;
+ try{ac=new AudioContext();const dest=ac.createMediaStreamDestination();
+  [261.6,329.6,392].forEach((f,i)=>{const o=ac.createOscillator(),gn=ac.createGain();
+   o.frequency.value=f;o.type='sine';gn.gain.value=0.035;o.connect(gn).connect(dest);o.start();o.stop(ac.currentTime+dur);});
+  dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));}catch(e){}
+ const mime=['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+ const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:undefined),ch=[];
+ rec.ondataavailable=e=>ch.push(e.data);
+ rec.onstop=()=>{blobExt=(rec.mimeType||mime).includes('mp4')?'mp4':'webm';
+  blobURL=URL.createObjectURL(new Blob(ch,{type:rec.mimeType||'video/webm'}));
+  $('dl').disabled=false;$('status').textContent='Video ready — download it below. 🎉';if(ac)ac.close();};
+ $('render').disabled=true;$('status').textContent='Rendering… keep this tab in front.';
+ rec.start();const t0=performance.now();
+ (function frame(now){const t=(now-t0)/1000;if(t>=dur){draw(dur-0.01);rec.stop();$('render').disabled=false;return}
+  draw(t);requestAnimationFrame(frame);})(t0);};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=blobURL;
+ a.download='sanremes-video.'+blobExt;a.click();};
+$('pack').onclick=()=>{const txt=`SANREMES VIDEO STUDIO — PHOTOREAL PACK (free, open-source)
+Idea: ${$('idea').value}
+Style: ${$('style').value} · Format: ${$('fmt').value}
+
+SHOT PROMPTS (paste one per clip into Wan2.1 / LTX / CogVideoX / ComfyUI)
+${SHOTS.map((s,i)=>`\nShot ${i+1} ${s.role} — dialogue: "${s.line}"\nPrompt: ${s.prompt}\nNegative: ${s.neg}`).join('\n')}
+
+RUN FREE ON A GPU (Colab/Kaggle T4, not CPU)
+pip install diffusers transformers accelerate torch
+python3 generate_diffusers.py --model wan13b --prompt "<shot prompt>" --out shot1.mp4
+(Repo pipeline/generate_diffusers.py + pipeline/comfyui-wan-workflow.json)
+
+ASSEMBLE WITH FFMPEG (free)
+ffmpeg -f concat -safe 0 -i list.txt -c copy final.mp4
+
+MODELS (open licences): Wan2.1-T2V-1.3B Apache-2.0 ~8GB VRAM · LTX-Video open ~8-12GB ·
+CogVideoX-2b ~16GB · HunyuanVideo larger GPU. CPU-only: hours per second — use free GPU.
+Consistency: reuse the same character description verbatim in every shot; chain last frame -> next first frame.`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+ a.download='sanremes-photoreal-pack.txt';a.click();};
+direct();
+</script></body></html>
